@@ -1,5 +1,13 @@
 # RedM Explorer
 
+## v1.3.73 Hidden Treasure
+- Added Treasure alphabetically under Hidden with a matching 24×24 gold-and-brown treasure-chest SVG.
+- Uses existing marker creation/editing, filtering, search, persistence, backups and archives.
+
+## v1.3.72 Dirty Guard NPC
+- Added Dirty Guard alphabetically under NPCs using the shared marker/filter/storage architecture.
+- Added a 24×24 gold-and-brown badge/coin SVG icon. No rotating tracking, security, existing marker, or unrelated icon changes.
+
 ## v1.3.71 Marker Popup Cleanup
 - Removed the Known by note from marker popups. Saved character assignments, editing controls, and character filters remain unchanged.
 

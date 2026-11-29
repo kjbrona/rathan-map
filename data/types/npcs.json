@@ -18,6 +18,12 @@
     "group": "butcher"
   },
   {
+    "id": "dirty-guard",
+    "name": "Dirty Guard",
+    "enabled": true,
+    "group": "dirty-guard"
+  },
+  {
     "id": "doctor",
     "name": "Doctor",
     "enabled": true,

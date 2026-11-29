@@ -6,6 +6,12 @@
     "group": "hitching-post"
   },
   {
+    "id": "treasure",
+    "name": "Treasure",
+    "enabled": true,
+    "group": "treasure"
+  },
+  {
     "id": "wardrobe",
     "name": "Wardrobe",
     "enabled": true,

@@ -274,5 +274,17 @@
     "name": "Shady Dealer",
     "icon": "images/icons/shady-dealer.svg",
     "description": "NPCs that purchase stolen horses and carriages."
+  },
+  {
+    "id": "dirty-guard",
+    "name": "Dirty Guard",
+    "icon": "images/icons/dirty-guard.svg",
+    "description": "Corrupt guard NPC locations."
+  },
+  {
+    "id": "treasure",
+    "name": "Treasure",
+    "icon": "images/icons/treasure.svg",
+    "description": "Hidden treasure locations."
   }
 ]
