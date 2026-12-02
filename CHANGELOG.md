@@ -1,5 +1,9 @@
 # RedM Explorer
 
+## v1.3.74 Hidden Farmland
+- Added Farmland alphabetically under Hidden with a matching 24×24 gold-and-brown crop/field SVG.
+- Reuses the existing marker tools, filtering, search, persistence, backups and archives.
+
 ## v1.3.73 Hidden Treasure
 - Added Treasure alphabetically under Hidden with a matching 24×24 gold-and-brown treasure-chest SVG.
 - Uses existing marker creation/editing, filtering, search, persistence, backups and archives.

@@ -286,5 +286,11 @@
     "name": "Treasure",
     "icon": "images/icons/treasure.svg",
     "description": "Hidden treasure locations."
+  },
+  {
+    "id": "farmland",
+    "name": "Farmland",
+    "icon": "images/icons/farmland.svg",
+    "description": "Hidden farmland locations."
   }
 ]

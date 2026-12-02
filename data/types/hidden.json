@@ -1,5 +1,11 @@
 [
   {
+    "id": "farmland",
+    "name": "Farmland",
+    "enabled": true,
+    "group": "farmland"
+  },
+  {
     "id": "stable",
     "name": "Stable",
     "enabled": true,
