@@ -1,5 +1,8 @@
 # RedM Explorer
 
+## v1.3.75 Hide Character Assignment Fields
+- Hid Known by in Add Marker and marker-editing forms while preserving saved assignments and existing character filtering.
+
 ## v1.3.74 Hidden Farmland
 - Added Farmland alphabetically under Hidden with a matching 24×24 gold-and-brown crop/field SVG.
 - Reuses the existing marker tools, filtering, search, persistence, backups and archives.

@@ -103,3 +103,7 @@ button {
   letter-spacing: normal;
   text-shadow: none;
 }
+
+/* Keep character assignments in the form data without displaying the controls. */
+#marker-form .marker-known-by-field,
+#marker-details-form .marker-known-by-field { display: none; }
