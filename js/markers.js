@@ -125,14 +125,14 @@ function escapeHtml(value) {
     .replace(/'/g, "&#039;");
 }
 
-function centerOnMarker(markerId) {
+function centerOnMarker(markerId, minimumZoom = 0) {
   const markerData = getMarkerById(markerId);
 
   if (!markerData || !isMarkerVisible(markerData)) {
     return false;
   }
 
-  map.flyTo([markerData.y, markerData.x], Math.max(map.getZoom(), 0), {
+  map.flyTo([markerData.y, markerData.x], Math.max(map.getZoom(), minimumZoom), {
     animate: true,
     duration: 0.65,
   });

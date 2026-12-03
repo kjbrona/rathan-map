@@ -1,5 +1,8 @@
 # RedM Explorer
 
+## v1.3.83 Closer Shared Locations
+- Open shared marker links one zoom level closer while retaining a closer view if already zoomed in. Normal marker centering remains unchanged.
+
 ## v1.3.82 Compact Sidebar
 - Show Copy Location Link only while a marker is selected, including for signed-out viewers.
 - Place Hidden immediately below NPCs in category filters, preserving the order of other categories.

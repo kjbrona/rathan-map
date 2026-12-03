@@ -31,7 +31,7 @@ function showSharedLocation() {
   const marker = getMarkerById(sharedLocationTarget.markerId);
   if (!marker) { status.textContent = "The linked marker was not found on this server. It may have been deleted or not synced yet."; return; }
   sharedMarkerId = marker.id;
-  selectMarker(marker.id); centerOnMarker(marker.id);
+  selectMarker(marker.id); centerOnMarker(marker.id, 1);
   status.textContent = "Showing shared location. Changing filters returns to your normal filtered view.";
 }
 

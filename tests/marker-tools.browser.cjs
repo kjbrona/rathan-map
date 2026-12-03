@@ -61,6 +61,7 @@ module.exports = async function verifyMarkerTools(page, origin) {
     },seed);
     await viewer.goto(link);
     await viewer.waitForFunction(id=>selectedMarkerId===id,seed.id);
+    await viewer.waitForFunction(()=>map.getZoom() >= 1);
     assert.equal(await viewer.locator('.category-marker').count(),1);
     assert.equal(await viewer.locator('#edit-marker-name').inputValue(),seed.name);
     assert(await viewer.locator('#edit-marker-save').isDisabled());
