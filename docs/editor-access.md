@@ -14,7 +14,11 @@ owner until the server is reactivated.
    method, enable **Google**, select a support email, and save. In Authentication
    → Settings → Authorized domains, add the live site's hostname. Add `localhost`
    and `127.0.0.1` if local testing needs sign-in.
-2. In Firestore Database → Rules, replace the existing rules with the complete
+2. The checked-in `firestore.rules` includes markers, profiles, editors and Fence
+   tracking, matching the live rules supplied by the owner on December 3, 2026
+   (with an updated Fence comment). `fence-tracking.rules.txt` is a reference
+   excerpt, not an additional block to insert. For a new deployment, compare
+   against the current live configuration before publishing the complete
    contents of the repository's `firestore.rules` and publish. This enables the
    existing multi-server paths and restricts writes; it does not migrate or delete
    any documents. Review existing server profile archive statuses first: a status

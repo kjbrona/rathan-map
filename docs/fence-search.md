@@ -1,4 +1,4 @@
-# Fence Search — v1.3.78
+# Fence Search — v1.3.80
 
 Fence movements have no schedule. Current and Not Found statuses stay in place until someone changes them or an editor chooses **Start New Search / Reset Statuses**. The confirmation names the active server; the reset applies to everyone viewing that server. Known spawn locations, observations, corrections, and contributor history remain saved.
 
@@ -11,3 +11,5 @@ The schema retains version 1 and historical `schedule` and `rotationId` fields f
 Reload older open tabs after deployment so all editors use manual searches. No production security rules or data are changed by this code update.
 
 Sidebar controls now place Server inside Management, and Quick Filters and Map Layers share the **Filters & Layers** disclosure.
+
+The simplified interface shows known spawn status, the last confirmed location and time, and Not Found timestamps. A last sighting remains visible after a reset and is not a guarantee that the Fence is still there. Counts, contributor names/prompts, and detailed history are hidden; previous names, sightings, corrections and searches remain in stored data and backups. Detailed correction controls are no longer exposed in the interface.

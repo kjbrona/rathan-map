@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.1.0
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 let TEMPLATE_DATA = {
   default: [],
@@ -35,18 +29,4 @@ function isTemplateFieldVisible(field, categoryId, typeId = "") {
 
   const group = getTypeGroupForType(categoryId, typeId);
   return group && group.id === field.visibleWhenGroup;
-}
-
-function getTemplateFieldById(categoryId, fieldId, typeId = "") {
-  return getTemplateFields(categoryId, typeId).find((field) => field.id === fieldId);
-}
-
-function getDefaultTemplateValues(categoryId, typeId = "") {
-  const values = {};
-
-  getTemplateFields(categoryId, typeId).forEach((field) => {
-    values[field.id] = field.default || "";
-  });
-
-  return values;
 }

@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.1.0
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 const MARKER_STORAGE_KEY = "rosalitarp-explorer-markers";
 const FILTER_STORAGE_KEY = "rosalitarp-explorer-filters";
@@ -108,6 +102,8 @@ const SUPPORTED_IMPORT_VERSIONS = [
   "1.3.76",
   "1.3.77",
   "1.3.78",
+  "1.3.79",
+  "1.3.80",
 ];
 
 const MARKER_STORAGE_FIELDS = [
@@ -185,43 +181,49 @@ const CORRECTED_TYPE_NAMES = {
 };
 
 
-function saveMarkers(markerData) {
+function saveMarkers(markerData, { deleteMissing = true, localSnapshot = markerData } = {}) {
   const snapshot = sanitizeMarkers(JSON.parse(JSON.stringify(markerData)));
-  return queueServerWrite(() => saveMarkersForSession(snapshot));
+  const localData = sanitizeMarkers(JSON.parse(JSON.stringify(localSnapshot)));
+  return queueServerWrite(() => saveMarkersForSession(snapshot, deleteMissing, localData));
 }
 
-async function saveMarkersForSession(markerData) {
+async function saveMarkersForSession(markerData, deleteMissing = true, localSnapshot = markerData) {
   const generation = accountGeneration;
   if (!hasEditorAccess()) return { ok: false };
+  if (!deleteMissing && hasPendingLocalMarkers()) return savePendingLocalMarkers(localSnapshot);
   if (isFirebaseStorageAvailable()) {
-    const firebaseSaved = await saveMarkersToFirebase(markerData);
+    const firebaseSaved = await saveMarkersToFirebase(markerData, deleteMissing);
 
     if (firebaseSaved) {
-      saveMarkersToLocalStorage(markerData);
+      saveMarkersToLocalStorage(localSnapshot);
       clearPendingLocalMarkers();
       return {
         ok: true,
-        markerCount: sanitizeMarkers(markerData).length,
+        markerCount: localSnapshot.length,
       };
     }
   }
 
   if (!hasEditorAccess() || generation !== accountGeneration) return { ok: false, message: "Account changed during save." };
-  return savePendingLocalMarkers(markerData);
+  return savePendingLocalMarkers(localSnapshot);
 }
 
-function saveMarker(markerData, markerCollectionData) {
+function saveMarker(markerData, markerCollectionData, relatedMarkers = []) {
   const marker = JSON.parse(JSON.stringify(markerData));
   const snapshot = JSON.parse(JSON.stringify(markerCollectionData));
-  return queueServerWrite(() => saveMarkerForSession(marker, snapshot));
+  const related = JSON.parse(JSON.stringify(relatedMarkers));
+  return queueServerWrite(() => saveMarkerForSession(marker, snapshot, related));
 }
 
-async function saveMarkerForSession(markerData, markerCollectionData) {
+async function saveMarkerForSession(markerData, markerCollectionData, relatedMarkers = []) {
   const generation = accountGeneration;
   if (!hasEditorAccess()) return { ok: false };
+  // Offline datasets need an explicit merge; a routine edit must not replace
+  // cloud-only markers or apply stale local deletions upon reconnecting.
+  if (hasPendingLocalMarkers()) return savePendingLocalMarkers(markerCollectionData);
   if (isFirebaseStorageAvailable()) {
-    const firebaseSaved = hasPendingLocalMarkers()
-      ? await saveMarkersToFirebase(markerCollectionData)
+    const firebaseSaved = relatedMarkers.length
+      ? await saveMarkersToFirebase([markerData, ...relatedMarkers], false)
       : await saveMarkerToFirebase(markerData);
 
     if (firebaseSaved) {
@@ -246,10 +248,9 @@ function deleteStoredMarker(markerId, markerCollectionData) {
 async function deleteStoredMarkerForSession(markerId, markerCollectionData) {
   const generation = accountGeneration;
   if (!hasEditorAccess()) return { ok: false };
+  if (hasPendingLocalMarkers()) return savePendingLocalMarkers(markerCollectionData);
   if (isFirebaseStorageAvailable()) {
-    const firebaseDeleted = hasPendingLocalMarkers()
-      ? await saveMarkersToFirebase(markerCollectionData)
-      : await deleteMarkerFromFirebase(markerId);
+    const firebaseDeleted = await deleteMarkerFromFirebase(markerId);
 
     if (firebaseDeleted) {
       saveMarkersToLocalStorage(markerCollectionData);
@@ -281,6 +282,7 @@ function savePendingLocalMarkers(markerData) {
   if (result.ok) {
     try { localStorage.setItem(serverStorageKey("explorer-pending-local-markers"), "true"); }
     catch (_) { return { ok: false, message: "Could not record offline save state. Export a backup." }; }
+    updateDataSourceStatus("Local changes awaiting cloud save");
   }
   return result;
 }
@@ -444,6 +446,13 @@ function validateMarkerImport(importData) {
     };
   }
 
+  const importedMarkers = sanitizeMarkers(importData.markers);
+  const ids = new Set(importedMarkers.map(marker => marker.id));
+  if (importedMarkers.length !== importData.markers.length || ids.size !== importedMarkers.length ||
+      importedMarkers.some(marker => typeof marker.id !== "string" || marker.id.includes("/") ||
+        ["__proto__", "constructor", "prototype"].includes(marker.id))) {
+    return { ok: false, message: "The backup contains invalid or duplicate markers. No markers were imported." };
+  }
   try {
     if (importData.fenceTracking) validateFenceTracking(importData.fenceTracking, importData.server?.id || DEFAULT_SERVER.id);
   } catch (error) { return { ok: false, message: error.message }; }
@@ -451,7 +460,7 @@ function validateMarkerImport(importData) {
     ok: true,
     fenceTracking: importData.fenceTracking || null,
     server: importData.server ? { id: importData.server.id, name: importData.server.name } : { ...DEFAULT_SERVER },
-    markers: sanitizeMarkers(importData.markers),
+    markers: importedMarkers,
   };
 }
 

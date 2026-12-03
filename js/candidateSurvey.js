@@ -340,10 +340,6 @@ async function addMarkerFromPossibleLocation(candidateId) {
   });
 }
 
-function handleCandidatePromotedMarkerSaved() {
-  // Possible Locations are field-survey prompts. Adding a normal marker does
-  // not automatically remove the prompt; use Remove Survey Point explicitly.
-}
 
 function removePossibleLocation(candidateId) {
   if (!canEditServer()) return;
@@ -435,10 +431,11 @@ function updateCandidateSurveySummary() {
 }
 
 function getCandidateSurveyCounts() {
+  const removed = candidateSurveyData.filter(candidate => removedPossibleLocationIds.has(candidate.candidateId)).length;
   return {
     total: candidateSurveyData.length,
-    remaining: candidateSurveyData.length - removedPossibleLocationIds.size,
-    removed: removedPossibleLocationIds.size,
+    remaining: candidateSurveyData.length - removed,
+    removed,
   };
 }
 
@@ -516,7 +513,9 @@ function loadRemovedPossibleLocationIds() {
   const removedIds = loadCandidateIdSet(REMOVED_POSSIBLE_LOCATIONS_STORAGE_KEY);
   const legacyHiddenIds = loadCandidateIdSet(LEGACY_HIDDEN_CANDIDATES_STORAGE_KEY);
 
-  if (removedIds.size === 0 && legacyHiddenIds.size > 0) {
+  let hasCurrentDecisions = false;
+  try { hasCurrentDecisions = localStorage.getItem(serverStorageKey(REMOVED_POSSIBLE_LOCATIONS_STORAGE_KEY)) !== null; } catch (_) {}
+  if (!hasCurrentDecisions && legacyHiddenIds.size > 0) {
     // Legacy decisions are read without mutating storage during startup.
     return legacyHiddenIds;
   }

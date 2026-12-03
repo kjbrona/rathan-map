@@ -1,5 +1,17 @@
 # RedM Explorer
 
+## v1.3.80 Simplified Fence Interface
+- Show known spawn status, last confirmed sighting/location and time, and Not Found status/time. Explain when a location was ruled out by a sighting elsewhere.
+- Hide contributor fields, counts, progress and detailed history; remove contributor prompts. Keep all saved observations, names, corrections and search history in storage and exports.
+- Retain manual resets, marker actions and filters. The last sighting remains visible after a reset and is explicitly not a guarantee of the current location.
+
+## v1.3.79 Repository Cleanup and Save Efficiency
+- Normal marker edits now write only the changed marker and related shared herb records, preserving unrelated cloud markers. Merge imports write only new IDs. Pending offline edits require explicit sync instead of silently replacing the cloud dataset.
+- Use bounded batches for large marker writes and avoid reading the whole collection for upserts. Load independent catalogs concurrently and index Fence history by marker.
+- Reject invalid/duplicate marker imports before replacement. Fix restored legacy survey points becoming hidden again and stale survey counts.
+- Remove unused helpers, an empty promotion hook, unused context-menu state, duplicate input handlers and misleading file-version headers. Preserve legacy storage keys, aliases and calibration tools.
+- Add repository/catalog and persistence regressions and an audit report. Synchronize repository Firestore rules with the live rules supplied by the owner, including Fence permissions; retain the separate block as a reference excerpt. No production rules or data changed.
+
 ## v1.3.78 Manual Fence Searches and Sidebar Groups
 - Confirming a Fence location marks other known spawns Not Found in that search without inventing visit records or losing confirmation history.
 - Replaced scheduled Fence expiry with an explicit, confirmed Start New Search reset shared across the active server. Statuses now persist indefinitely until changed or reset.

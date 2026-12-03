@@ -9,6 +9,24 @@ let fenceTrackingMessage = "Loading Fence tracking…";
 let fenceTrackingBusy = false;
 let fenceStateFilter = "";
 let fenceUncheckedOnly = false;
+// Tracking snapshots are replaced after writes. Index history once per snapshot
+// instead of scanning every observation for every marker, filter and popup.
+const fenceHistoryIndexes = new WeakMap();
+
+function getFenceHistoryIndex(data) {
+  if (!data) return { records: new Map(), positions: new Map(), latestFound: null };
+  if (fenceHistoryIndexes.has(data)) return fenceHistoryIndexes.get(data);
+  const index = { records: new Map(), positions: new Map(), latestFound: null };
+  const searchId = activeFenceSearchId(data);
+  (data.observations || []).forEach((record, position) => {
+    if (!index.records.has(record.markerId)) index.records.set(record.markerId, []);
+    index.records.get(record.markerId).push(record);
+    index.positions.set(record, position);
+    if (!record.invalidated && record.rotationId === searchId && record.result === "found") index.latestFound = record;
+  });
+  fenceHistoryIndexes.set(data, index);
+  return index;
+}
 
 // Retain the old UTC helper only to validate historical weekly backups.
 function activeFenceSearchId(data) {
@@ -58,27 +76,27 @@ function fenceDocument(id = activeServerId) { return firebaseDb.collection("serv
 function fenceClone(value) { return JSON.parse(JSON.stringify(value)); }
 
 function fenceLocationInfo(marker, data = fenceTracking, time = Date.now()) {
-  const records = (data?.observations || []).filter(o => o.markerId === marker.id);
+  const history = getFenceHistoryIndex(data);
+  const records = history.records.get(marker.id) || [];
   const valid = records.filter(o => !o.invalidated);
   const found = valid.filter(o => o.result === "found");
   const confirmed = data?.locations?.[marker.id]?.confirmed === true || marker.fenceConfirmed === true ||
     found.length > 0 || (marker.fenceConfirmed !== false && data?.locations?.[marker.id]?.confirmed !== false);
   const rotation = data?.schedule ? activeFenceSearchId(data) : null;
-  const weekly = valid.filter(o => o.rotationId === rotation);
-  const latest = weekly[weekly.length - 1];
+  const searchRecords = valid.filter(o => o.rotationId === rotation);
+  const latest = searchRecords[searchRecords.length - 1];
   // A confirmed sighting rules out other known spawns without inventing visits.
   // Keep this tied to the saved observation so corrections and resets undo it.
-  const observations = data?.observations || [];
-  const latestFound = observations.filter(o => !o.invalidated && o.rotationId === rotation && o.result === "found").at(-1);
+  const latestFound = history.latestFound;
   const ruledOut = data?.mode === "manual" && confirmed && latestFound && latestFound.markerId !== marker.id &&
-    (!latest || observations.indexOf(latestFound) > observations.indexOf(latest));
+    (!latest || history.positions.get(latestFound) > history.positions.get(latest));
   const searched = !!ruledOut || (!!latest && ["found", "not-found"].includes(latest.result));
   const current = data?.current?.rotationId === rotation && data.current.markerId === marker.id &&
     latest?.id === data.current.observationId && latest?.result === "found";
   const state = current ? "current" : ruledOut || latest?.result === "not-found" ? "searched" : confirmed ? "known" : "unconfirmed";
   const datedFound = found.slice().sort((a,b) => a.observedAt.localeCompare(b.observedAt));
   const searches = valid.filter(o => o.result !== "clear");
-  return { state, confirmed, searched, ruledOut: !!ruledOut, latest, records, first: datedFound[0], last: datedFound[datedFound.length-1],
+  return { state, confirmed, searched, notFoundAt: ruledOut ? latestFound.observedAt : latest?.result === "not-found" ? latest.observedAt : null, ruledOut: !!ruledOut, latest, records, first: datedFound[0], last: datedFound[datedFound.length-1],
     lastSearch: searches[searches.length-1], count: new Set(found.map(o => o.rotationId)).size };
 }
 
@@ -104,7 +122,7 @@ function validateFenceTracking(value, serverId) {
         (search.startedAt === null ? search.id !== "manual-initial" && !legacy : !Number.isFinite(Date.parse(search.startedAt)))) fail();
       searches.set(search.id,search);
     }
-    if (!searches.has(value.searchId) && !value.observations.some(o => o.rotationId === value.searchId)) fail();
+    if (!searches.has(value.searchId)) fail();
   }
   for (const o of value.observations) {
     if (!o || !safeId(o.id) || ids.has(o.id) || !safeId(o.markerId) || o.serverId !== serverId || !schedule ||
@@ -143,6 +161,7 @@ function applyFenceObservation(data, marker, result, contributor, now, observati
     if (result === "found") next.current = { markerId: marker.id, rotationId, observationId };
     else if (next.current?.markerId === marker.id && next.current.rotationId === rotationId) next.current = null;
   }
+  fenceHistoryIndexes.delete(next);
   return validateFenceTracking(next, next.serverId);
 }
 
@@ -255,8 +274,7 @@ async function runFenceAction(markerId, result, correctionId) {
     if (!reason?.trim()) return;
     correction = { id: correctionId, reason: reason.trim().slice(0,500) };
   }
-  const contributor = prompt("Character or contributor name (optional):", marker.foundBy || "");
-  if (contributor === null) return;
+  const contributor = "";
   let confirmedCurrent;
   if (result === "not-found" && fenceLocationInfo(marker).state === "current") {
     if (!confirm("This is the confirmed Current Location. Record Not Found and clear its current designation? History and permanent confirmation will be retained.")) return;
@@ -264,7 +282,7 @@ async function runFenceAction(markerId, result, correctionId) {
   }
   try { await commitFenceObservation(marker, result, { contributor, correction, confirmedCurrent }); }
   catch (error) {
-    alert(error.message === "CURRENT_CONFLICT" ? "Another player confirmed this location. Review its current state and try again; explicit confirmation is required." : `${error.message}\nNo observation was reported as saved. Check shared history before retrying.`);
+    alert(error.message === "CURRENT_CONFLICT" ? "Another player confirmed this location. Review its current state and try again; explicit confirmation is required." : `${error.message}\nNo observation was reported as saved. Review the location status before retrying.`);
   }
 }
 
@@ -272,16 +290,9 @@ async function resetFenceSearch() {
   if (!canEditServer() || !fenceTrackingReady || fenceTrackingBusy) return;
   const expectedRevision = fenceTracking.revision || 0;
   if (!confirm(`Start a new Fence search for ${getActiveServer().name}?\nThis clears the current location and all searched statuses for everyone on this server. Confirmed spawn locations and every historical observation remain saved.`)) return;
-  const contributor = prompt("Who is starting the new search? (optional)", "");
-  if (contributor === null) return;
+  const contributor = "";
   try { await commitFenceObservation(null, "reset", {expectedRevision,contributor}); }
   catch (error) { alert(`${error.message}\nReset was not reported as saved. Review the shared search before retrying.`); }
-}
-
-function fenceSearchLabel(id, data = fenceTracking) {
-  const search = data?.searches?.find(s => s.id === id);
-  if (search) return search.startedAt ? `Search started ${fenceDate(search.startedAt)}` : search.legacy ? `Continued search from ${fenceDate(id)}` : "Initial search";
-  return `Previous weekly search: ${fenceDate(id)}`;
 }
 
 function fencePassesFilter(marker) {
@@ -294,7 +305,15 @@ function fenceIconPath(marker) {
   return isTrackedFence(marker) ? `images/icons/fence-${fenceLocationInfo(marker).state}.svg?v=${APP_VERSION}` : null;
 }
 
-function fenceDate(value) { return value ? new Date(value).toISOString().replace("T", " ").replace(".000Z", " UTC") : "Not recorded"; }
+function fenceDate(value) { return value ? new Date(value).toISOString().replace("T", " ").replace(/\.\d{3}Z$/, " UTC") : "Not recorded"; }
+
+function lastConfirmedFence() {
+  const byId = new Map(markers.filter(isFenceMarker).map(marker => [marker.id, marker]));
+  const observation = (fenceTracking?.observations || []).filter(record =>
+    record.result === "found" && !record.invalidated && byId.has(record.markerId))
+    .reduce((latest, record) => !latest || record.observedAt >= latest.observedAt ? record : latest, null);
+  return observation ? { marker: byId.get(observation.markerId), observation } : null;
+}
 
 function fenceMarkerHtml(marker) {
   if (!isTrackedFence(marker)) return "";
@@ -302,13 +321,9 @@ function fenceMarkerHtml(marker) {
   const disabled = !canEditServer() || !fenceTrackingReady || fenceTrackingBusy ? "disabled" : "";
   const button = (action, text) => `<button type="button" data-fence-action="${action}" data-fence-marker="${escapeHtml(marker.id)}" ${disabled}>${text}</button>`;
   return `<section class="fence-marker-info"><strong>${FENCE_LABELS[info.state]}</strong>
-    <div>Previously confirmed spawn: ${info.confirmed ? "Yes" : "No"}</div>
-    <div>First confirmed: ${fenceDate(info.first?.observedAt)}</div><div>Last confirmed: ${fenceDate(info.last?.observedAt)}</div>
-    <div>Searches confirmed: ${info.count}${info.confirmed && !info.count ? " (earlier history not recorded)" : ""}</div>
-    <div>Last searched: ${fenceDate(info.lastSearch?.observedAt)}</div>
-    <div>This search: ${info.ruledOut ? "Not Found — Fence confirmed elsewhere" : info.latest ? escapeHtml(info.latest.result) : "Unchecked"}</div>
-    <div>Found by: ${escapeHtml(info.last?.contributor || marker.foundBy || "Not recorded")}</div>
-    <div>Searched by: ${escapeHtml(info.lastSearch?.contributor || "Not recorded")}</div>
+    <div>Known spawn location: ${info.confirmed ? "Yes" : "Not yet confirmed"}</div>
+    <div>Last confirmed here: ${fenceDate(info.last?.observedAt)}</div>
+    ${info.state === "searched" ? `<div>Not Found: ${fenceDate(info.notFoundAt)}${info.ruledOut ? " — Fence confirmed elsewhere; this location was not individually checked." : ""}</div>` : ""}
     <p>${escapeHtml(marker.notes || "")}</p>
     ${marker.description ? `<p>${escapeHtml(marker.description)}</p>` : ""}
     ${button("found", "Fence Found Here")}${button("not-found", "Searched — Not Found")}${button("clear", "Clear Search Status")}
@@ -331,46 +346,13 @@ function renderFencePanel() {
   document.querySelectorAll("[data-fence-action]").forEach(button => { button.disabled = !canEditServer() || !fenceTrackingReady || fenceTrackingBusy; });
   panel.hidden = !fenceTracking?.schedule || !activeFilters.categories.has("npcs") || !activeFilters.types.get("npcs")?.has("fence");
   if (panel.hidden) return;
-  const summary = fenceSearchSummary(markers);
-  document.getElementById("fence-summary").textContent = summary.current ? "Found" : `${summary.percent}% checked`;
+  const last = lastConfirmedFence();
+  document.getElementById("fence-summary").textContent = last ? "Last sighting recorded" : "No sighting recorded";
   document.getElementById("fence-sync-status").textContent = fenceTrackingBusy ? "Saving observation…" : fenceTrackingMessage;
-  document.getElementById("fence-progress").value = summary.percent;
-  document.getElementById("fence-counts").textContent = `Known: ${summary.known} · Unconfirmed: ${summary.unconfirmed} · Known searched: ${summary.knownSearched} · Unconfirmed searched: ${summary.unconfirmedSearched} · Total searched: ${summary.searched} · Known unchecked: ${summary.remaining}`;
-  document.getElementById("fence-current").textContent = summary.current ? `Search successful — ${summary.current.name}` : "Current location not yet confirmed";
-  document.getElementById("fence-center").disabled = !summary.current;
-  document.getElementById("fence-rotation").textContent = fenceSearchLabel(activeFenceSearchId(fenceTracking));
+  document.getElementById("fence-current").textContent = last ? `Last confirmed: ${last.marker.name} — ${fenceDate(last.observation.observedAt)}. Last sighting only; the Fence may have moved.` : "No confirmed sighting recorded yet. Known spawn locations remain on the map.";
+  document.getElementById("fence-center").disabled = !last;
   document.getElementById("fence-schedule").textContent = "The Fence moves unpredictably. Statuses remain until you update them or start a new search.";
   document.getElementById("fence-reset").disabled = !canEditServer() || !fenceTrackingReady || fenceTrackingBusy;
-  renderFenceHistory();
-}
-
-function renderFenceHistory() {
-  const select = document.getElementById("fence-history-rotation");
-  if (!select || !fenceTracking) return;
-  const selected = select.value;
-  select.innerHTML = '<option value="">All searches</option>';
-  [...new Set([...fenceTracking.observations.map(o => o.rotationId),...(fenceTracking.searches || []).map(s => s.id)])].reverse().forEach(id => {
-    const option = document.createElement("option"); option.value=id; option.textContent=fenceSearchLabel(id); select.appendChild(option);
-  });
-  select.value=selected;
-  const list = document.getElementById("fence-history-list"); list.replaceChildren();
-  const rows = fenceTracking.observations.filter(o => !select.value || o.rotationId === select.value).slice().reverse();
-  if (!rows.length) list.textContent="No recorded observations.";
-  const reset = fenceTracking.searches?.find(s => s.id === select.value);
-  if (reset?.startedAt) {
-    const notice=document.createElement("p"); notice.textContent=`Search reset by ${reset.by || "unnamed contributor"} at ${fenceDate(reset.startedAt)}`;list.appendChild(notice);
-  }
-  for (const record of rows) {
-    const row = document.createElement("div"); row.className="fence-history-row";
-    const marker = getMarkerById(record.markerId);
-    row.textContent=`${fenceDate(record.observedAt)} — ${marker?.name || record.markerId}: ${record.result} · ${record.contributor || "Contributor not recorded"}${record.invalidated ? ` · INVALIDATED: ${record.invalidated.reason} (${record.invalidated.by || "unnamed"}, ${fenceDate(record.invalidated.at)})` : ""}`;
-    if (!record.invalidated && marker && canEditServer()) {
-      const button = document.createElement("button"); button.type="button"; button.textContent="Correct / invalidate";
-      button.dataset.fenceMarker=record.markerId; button.dataset.fenceAction="correct"; button.dataset.fenceObservation=record.id;
-      button.disabled=!fenceTrackingReady || fenceTrackingBusy; row.appendChild(button);
-    }
-    list.appendChild(row);
-  }
 }
 
 function updateFenceCreationControl() {
@@ -389,10 +371,9 @@ function initializeFenceUI() {
   document.getElementById("fence-state-filter").addEventListener("change", e => { fenceStateFilter=e.target.value; applyFilterChange(); });
   document.getElementById("fence-unchecked").addEventListener("change", e => { fenceUncheckedOnly=e.target.checked; applyFilterChange(); });
   document.getElementById("fence-center").addEventListener("click", () => {
-    const marker=fenceSearchSummary(markers).current;
+    const marker=lastConfirmedFence()?.marker;
     if (marker) { map.setView([marker.y,marker.x],Math.max(map.getZoom(),0)); selectMarker(marker.id); }
   });
-  document.getElementById("fence-history-rotation").addEventListener("change", renderFenceHistory);
   document.addEventListener("click", event => {
     const button=event.target.closest("[data-fence-action]");
     if (button && !button.disabled) runFenceAction(button.dataset.fenceMarker, button.dataset.fenceAction, button.dataset.fenceObservation);

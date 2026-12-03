@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.1.0
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 async function initializeApp() {
   console.log(`${APP_NAME} v${APP_VERSION}`);
@@ -18,11 +12,10 @@ async function initializeApp() {
   await initializeServerControls();
   initializeAccountControls();
 
-  await loadCategoryData();
-  await loadTypeGroupData();
-  await loadUseData();
-  await loadTemplateData();
-  await loadStateZoneData();
+  await Promise.all([
+    loadCategoryData(), loadTypeGroupData(), loadUseData(),
+    loadTemplateData(), loadStateZoneData(),
+  ]);
 
   await refreshServerProfiles();
   if (await selectLandingServer()) return;
@@ -69,10 +62,6 @@ async function initializeApp() {
   });
 
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") {
-      closeContextMenu();
-    }
-
     if (event.key === "Escape" && currentMode === MODES.MOVE_MARKER) {
       cancelMoveMarkerMode();
     }

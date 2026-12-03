@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.3.29
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 let USE_DATA = [];
 

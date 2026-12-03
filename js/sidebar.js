@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.1.0
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 const expandedCategoryFilters = new Set();
 const FILTER_STATUS_LABELS = {
@@ -57,7 +51,6 @@ function initializeFilterControls() {
 
   if (filterPanel) {
     filterPanel.addEventListener("click", handleFilterResetAction);
-    filterPanel.addEventListener("pointerdown", handleFilterResetAction);
   }
 
 
@@ -177,9 +170,10 @@ function initializeFilterDisclosures() {
 
 function loadFilterDisclosureState() {
   try {
-    return JSON.parse(
+    const state = JSON.parse(
       localStorage.getItem(FILTER_DISCLOSURE_STORAGE_KEY) || "{}"
     );
+    return state && typeof state === "object" && !Array.isArray(state) ? state : {};
   } catch (error) {
     return {};
   }
@@ -328,7 +322,7 @@ function updateMapLayerSummary() {
   if (typeof getCandidateLayerSummary === "function") {
     const candidateSummary = getCandidateLayerSummary();
 
-    if (candidateSummary && candidateSummary !== "Candidates Off") {
+    if (candidateSummary && candidateSummary !== "Locations Off") {
       summaryItems.push(candidateSummary);
     }
   }

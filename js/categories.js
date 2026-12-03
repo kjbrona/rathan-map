@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.1.0
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 let CATEGORIES = [];
 
@@ -16,9 +10,6 @@ async function loadCategoryData() {
   return CATEGORIES;
 }
 
-function getCategories() {
-  return CATEGORIES;
-}
 
 function getCategoryById(categoryId) {
   return CATEGORIES.find((category) => category.id === categoryId);

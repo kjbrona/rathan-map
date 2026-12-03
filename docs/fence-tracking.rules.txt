@@ -1,5 +1,5 @@
-// PROPOSAL ONLY — not deployed. Insert inside the existing
-// match /databases/{database}/documents block in firestore.rules.
+// Reference excerpt — included in firestore.rules and confirmed in the live
+// rules supplied by the owner on December 3, 2026. Do not insert a duplicate.
 // Uses the repository's existing editor() and active(serverId) helpers;
 // it does not add/change authentication, an allowlist, or App Check.
 match /servers/{serverId}/rotatingNpcs/{npcType} {

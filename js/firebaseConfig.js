@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.1.0
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 const firebaseConfig = {
   apiKey: "AIzaSyAsWWA_hgGj0BeXKjjDO3FSZ94OjjqC4Ds",

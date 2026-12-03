@@ -1,13 +1,6 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.1.0
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 let activeContextMenu = null;
-let activeContextMenuMarkerId = null;
 
 function initializeContextMenus() {
   document.addEventListener("click", closeContextMenu);
@@ -25,7 +18,6 @@ function openMarkerContextMenu(markerId, originalEvent) {
     return;
   }
 
-  activeContextMenuMarkerId = markerId;
   openContextMenu(originalEvent, [
     {
       label: "Center on Marker",
@@ -52,7 +44,6 @@ function openMarkerContextMenu(markerId, originalEvent) {
 }
 
 function openMapContextMenu(latlng, originalEvent) {
-  activeContextMenuMarkerId = null;
   openContextMenu(originalEvent, [
     {
       label: "Add Marker Here",
@@ -124,7 +115,6 @@ function closeContextMenu() {
     activeContextMenu = null;
   }
 
-  activeContextMenuMarkerId = null;
 }
 
 function startMoveMarkerFromContext(markerId) {

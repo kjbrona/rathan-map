@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.1.0
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 let pendingMarkerLatLng = null;
 let pendingMarkerOriginalLatLng = null;
@@ -750,8 +744,5 @@ async function saveMarkerFromDialog(event) {
       selectMarker(markerData.id);
     } catch (error) { alert(error.message + "\nFence marker was not reported as saved. Your form remains open."); return; }
   } else addMarker(markerData);
-  if (typeof handleCandidatePromotedMarkerSaved === "function") {
-    handleCandidatePromotedMarkerSaved(markerData);
-  }
   closeMarkerDialog();
 }

@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.1.0
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 let markers = [];
 let selectedMarkerId = null;
@@ -74,11 +68,11 @@ function addMarker(markerData) {
   applyExistingHerbSharedFields(markerData);
   updateMarkerStateFromCoordinates(markerData);
   markers.push(markerData);
-  syncHerbSharedFields(markerData, markerData, {
+  const related = syncHerbSharedFields(markerData, markerData, {
     includeSource: false,
     preserveEmptySource: true,
   });
-  persistMarkers();
+  persistMarker(markerData, related);
   selectMarker(markerData.id);
   updateMarkerStats();
 }
@@ -103,9 +97,9 @@ async function updateMarker(markerId, updates) {
 
   updateMarkerStateFromCoordinates(markerData);
   markerData.modifiedAt = new Date().toISOString();
-  syncHerbSharedFields(markerData, updates);
+  const related = syncHerbSharedFields(markerData, updates);
 
-  await persistMarkers();
+  await persistMarker(markerData, related);
   selectMarker(markerId);
   updateMarkerStats();
 }
@@ -168,9 +162,9 @@ function syncHerbSharedFields(
   { includeSource = false, preserveEmptySource = false } = {}
 ) {
   if (!isHerbMarker(sourceMarker) || !hasAnyHerbSharedFieldKey(sourceValues)) {
-    return;
+    return [];
   }
-
+  const changed = [];
   markers.forEach((targetMarker) => {
     if (
       (!includeSource && targetMarker.id === sourceMarker.id) ||
@@ -196,7 +190,9 @@ function syncHerbSharedFields(
     });
 
     targetMarker.modifiedAt = new Date().toISOString();
+    changed.push(targetMarker);
   });
+  return changed;
 }
 
 function isHerbMarker(markerData) {
@@ -352,20 +348,6 @@ function isMarkerVisible(markerData) {
   return activeTypes.has(markerData.type);
 }
 
-function setCategoryFilter(categoryId, enabled) {
-  if (enabled) {
-    activeFilters.categories.add(categoryId);
-    activeFilters.types.set(
-      categoryId,
-      new Set((TYPE_DATA[categoryId] || []).map((type) => type.id))
-    );
-  } else {
-    activeFilters.categories.delete(categoryId);
-    activeFilters.types.set(categoryId, new Set());
-  }
-
-  applyFilterChange();
-}
 
 function setCategoryAndTypeFilters(categoryId, enabled) {
   if (enabled) {
@@ -554,9 +536,10 @@ async function replaceMarkers(importedMarkers) {
 async function mergeMarkers(importedMarkers) {
   if (!canEditServer()) return { ok: false, message: "Server is read only." };
   const originalMarkerCount = markers.length;
+  const existingIds = new Set(markers.map(marker => marker.id));
   markers = mergeMarkerCollections(markers, importedMarkers);
   selectedMarkerId = null;
-  const saved = await persistMarkers();
+  const saved = await persistMarkers(markers.filter(marker => !existingIds.has(marker.id)));
   if (!saved.ok) throw new Error(saved.message || "Import could not be saved. Export a backup before leaving.");
   refreshMarkers();
   renderMarkerDetails(null);
@@ -568,10 +551,11 @@ async function mergeMarkers(importedMarkers) {
   };
 }
 
-async function persistMarkers() {
+async function persistMarkers(upserts = null) {
   setAutosaveStatus("saving");
 
-  const saveResult = await saveMarkers(markers);
+  const saveResult = upserts === null ? await saveMarkers(markers)
+    : await saveMarkers(upserts, { deleteMissing: false, localSnapshot: markers });
 
   if (saveResult.ok) {
     autosaveStatusTimer = setTimeout(() => {
@@ -584,10 +568,10 @@ async function persistMarkers() {
   return saveResult;
 }
 
-async function persistMarker(markerData) {
+async function persistMarker(markerData, related = []) {
   setAutosaveStatus("saving");
 
-  const saveResult = await saveMarker(markerData, markers);
+  const saveResult = await saveMarker(markerData, markers, related);
 
   if (saveResult.ok) {
     autosaveStatusTimer = setTimeout(() => {

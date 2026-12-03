@@ -34,7 +34,7 @@ async function main(){
     });
     await page.goto(origin);await page.waitForFunction(()=>fenceTrackingReady && markers.length===1);
     await page.locator('#fence-panel > summary').click();
-    assert((await page.locator('#fence-counts').innerText()).includes('Known: 1'));
+    assert.equal(await page.locator('#fence-counts, #fence-progress, #fence-history-list').count(),0);
     assert.equal(await page.locator('#fence-countdown').count(),0);
     assert.equal(await page.locator('#account-disclosure #server-disclosure').count(),1);
     assert.equal(await page.locator('#quick-filters-disclosure #map-layers-section').count(),1);
@@ -45,7 +45,10 @@ async function main(){
       await page.waitForFunction(()=>!fenceTrackingBusy && document.getElementById('marker-dialog').classList.contains('hidden'));
     }
     assert.equal(await page.evaluate(()=>markers.length),5);
-    assert((await page.locator('#fence-current').innerText()).includes('Search successful'));
+    assert((await page.locator('#fence-current').innerText()).includes('Last confirmed: Current'));
+    assert((await page.locator('#fence-current').innerText()).includes('UTC'));
+    assert(!/Found by:|Searched by:|Searches confirmed:/.test(await page.locator('#fence-marker-details').innerText()));
+    assert.equal(await page.locator('#edit-marker-found-by').isVisible(),false);
     assert.equal(await page.evaluate(()=>new Set(markers.map(m=>fenceLocationInfo(m).state)).size),3);
     const preview=await browser.newPage({viewport:{width:900,height:260}});
     await preview.setContent(`<body style="background:#1b140e;color:#f2e2bd;font:16px sans-serif;display:flex;gap:35px;padding:20px">${['current','known','searched','unconfirmed'].map(state=>`<div style="text-align:center"><p>${state}</p><div style="margin:auto;background:#d8c3a3;border:2px solid #c49a5a;border-radius:50%;width:24px;height:24px;display:grid;place-items:center"><img width="17" height="17" src="${origin}/images/icons/fence-${state}.svg"></div><p><img width="72" height="72" src="${origin}/images/icons/fence-${state}.svg"></p></div>`).join('')}</body>`);
@@ -60,6 +63,8 @@ async function main(){
     page.on('dialog',d=>d.accept(d.type()==='prompt'?'Tester':undefined));
     await page.locator('#fence-marker-details').getByRole('button',{name:'Searched — Not Found',exact:true}).click();
     await page.waitForFunction(()=>!fenceTrackingBusy && !fenceTracking.current);
+    assert((await page.locator('#fence-marker-details').innerText()).includes('Not Found:'));
+    assert((await page.locator('#fence-marker-details').innerText()).includes('UTC'));
     await page.locator('#fence-marker-details').getByRole('button',{name:'Clear Search Status',exact:true}).click();
     await page.waitForFunction(()=>!fenceTrackingBusy && fenceLocationInfo(getMarkerById(selectedMarkerId)).state==='known');
     const exported=await page.evaluate(async()=>({backup:createMarkerExport(markers),archive:await createServerArchive()}));
@@ -71,7 +76,7 @@ async function main(){
     await page.locator('#fence-marker-details').getByRole('button',{name:'Fence Found Here',exact:true}).click();
     await page.waitForFunction(()=>!fenceTrackingBusy);
     assert.equal(await page.evaluate(()=>fenceTracking.observations.length),before);
-    // Advance only the application's clock; the refresh timer derives expiry without writes.
+    // Advancing the clock must not expire manually managed statuses.
     await page.evaluate(()=>{const next=rotatingNpcBoundary(Date.now(),fenceTracking.schedule).next;Date.now=()=>next+604800000*8;refreshFenceViews();});
     assert.equal(await page.evaluate(()=>markers.some(m=>['searched','current'].includes(fenceLocationInfo(m).state))),true);
     await page.evaluate(()=>window.failFenceWrites=false);
@@ -79,6 +84,7 @@ async function main(){
     await page.waitForFunction(()=>!fenceTrackingBusy && fenceTracking.searchId !== 'manual-initial');
     assert.equal(await page.evaluate(()=>markers.some(m=>['searched','current'].includes(fenceLocationInfo(m).state))),false);
     assert.equal(await page.evaluate(()=>fenceTracking.observations.length),before);
+    assert((await page.locator('#fence-current').innerText()).includes('Last confirmed: Current'));
     await page.evaluate(()=>selectMarker('legacy'));
     await page.waitForFunction(()=>document.querySelectorAll('.leaflet-popup').length===1);
     assert.equal(await page.locator('.leaflet-popup').getByRole('button',{name:'Fence Found Here',exact:true}).isVisible(),true);

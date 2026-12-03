@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.1.0
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 let firebaseDb = null;
 let markerCollection = null;
@@ -115,22 +109,18 @@ async function saveMarkersToFirebase(markerData, deleteMissing = true) {
   try {
     const markersToSave = sanitizeMarkers(markerData);
     const generation = accountGeneration;
-    const snapshot = await markerCollection.get();
+    const snapshot = deleteMissing ? await withFirebaseReadTimeout(markerCollection.get()) : { docs: [] };
     const incomingIds = new Set(markersToSave.map((marker) => marker.id));
-    const batch = firebaseDb.batch();
-
-    markersToSave.forEach((marker) => {
-      batch.set(markerCollection.doc(marker.id), marker);
-    });
-
-    snapshot.docs.forEach((doc) => {
-      if (deleteMissing && !incomingIds.has(doc.id)) {
-        batch.delete(doc.ref);
-      }
-    });
-
-    if (!hasEditorAccess() || generation !== accountGeneration || isServerArchived()) return false;
-    await batch.commit();
+    const operations = markersToSave.map(marker => ["set", markerCollection.doc(marker.id), marker]);
+    snapshot.docs.filter(doc => !incomingIds.has(doc.id)).forEach(doc => operations.push(["delete", doc.ref]));
+    // Match archive restoration's bounded batches. Failed/partial writes retain
+    // the full local dataset for export and explicit recovery.
+    for (let offset = 0; offset < operations.length; offset += 400) {
+      if (!hasEditorAccess() || generation !== accountGeneration || isServerArchived()) return false;
+      const batch = firebaseDb.batch();
+      operations.slice(offset, offset + 400).forEach(([op, ref, data]) => op === "set" ? batch.set(ref, data) : batch.delete(ref));
+      await batch.commit();
+    }
     setFirebaseAvailability(true);
     return true;
   } catch (error) {

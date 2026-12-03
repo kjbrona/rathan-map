@@ -107,3 +107,7 @@ button {
 /* Keep character assignments in the form data without displaying the controls. */
 #marker-form .marker-known-by-field,
 #marker-details-form .marker-known-by-field { display: none; }
+
+/* Preserve contributor values while simplifying Fence forms. */
+#marker-form .fence-contributor-hidden,
+#marker-details-form .fence-contributor-hidden { display: none; }

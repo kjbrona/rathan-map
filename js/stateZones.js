@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.3.29
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 let STATE_ZONES = [];
 let stateZoneLayer = null;
@@ -19,9 +13,6 @@ async function loadStateZoneData() {
   return STATE_ZONES;
 }
 
-function getStateZones() {
-  return STATE_ZONES;
-}
 
 function getStateById(stateId) {
   return STATE_ZONES.find((state) => state.id === stateId);

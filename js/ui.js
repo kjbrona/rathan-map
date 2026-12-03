@@ -1,10 +1,4 @@
-/*
-==================================================
-RosalitaRP Explorer
-Version : 1.1.0
-Creator : Rathan
-==================================================
-*/
+// RedM Explorer. Application version is defined in config.js.
 
 function getKnownByFromControl(selectId) {
   const value = document.getElementById(selectId).value;
@@ -205,6 +199,8 @@ function updateTypeIconPreview(previewId, categoryId, typeId) {
 }
 
 function updateTypeGroupHelper(helperId, categoryId, typeId) {
+  const foundById = helperId.startsWith("edit-") ? "edit-marker-found-by" : "marker-found-by";
+  document.getElementById(foundById)?.closest("label")?.classList.toggle("fence-contributor-hidden", categoryId === "npcs" && typeId === "fence");
   const helper = document.getElementById(helperId);
 
   if (!helper) {
