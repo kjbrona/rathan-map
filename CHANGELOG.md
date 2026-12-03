@@ -1,5 +1,9 @@
 # RedM Explorer
 
+## v1.3.76 Smuggler NPC
+- Added Smuggler alphabetically under NPCs with a matching 24×24 gold-and-brown boat icon.
+- Reuses existing marker tools, filters, search, persistence, backups and archives. No rotating tracking or security changes.
+
 ## v1.3.75 Hide Character Assignment Fields
 - Hid Known by in Add Marker and marker-editing forms while preserving saved assignments and existing character filtering.
 

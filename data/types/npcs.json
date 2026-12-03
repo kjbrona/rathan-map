@@ -102,6 +102,12 @@
     "group": "shady-dealer"
   },
   {
+    "id": "smuggler",
+    "name": "Smuggler",
+    "enabled": true,
+    "group": "smuggler"
+  },
+  {
     "id": "stable-master",
     "name": "Stable Master",
     "enabled": true,

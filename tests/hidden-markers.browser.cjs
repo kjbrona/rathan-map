@@ -5,7 +5,7 @@ const os = require('node:os');
 module.exports = async function verifyHiddenMarkers(page, browser, origin) {
   await page.waitForFunction(() => TYPE_DATA.hidden?.length === 4);
   assert((await page.locator('#category-list').innerText()).includes('Hidden'));
-  for (const [category, type, name] of [['hidden','farmland','Farmland'], ['hidden','stable','Stable'], ['hidden','treasure','Treasure'], ['hidden','wardrobe','Wardrobe'], ['npcs','shady-dealer','Shady Dealer'], ['npcs','dirty-guard','Dirty Guard']]) {
+  for (const [category, type, name] of [['hidden','farmland','Farmland'], ['hidden','stable','Stable'], ['hidden','treasure','Treasure'], ['hidden','wardrobe','Wardrobe'], ['npcs','shady-dealer','Shady Dealer'], ['npcs','dirty-guard','Dirty Guard'], ['npcs','smuggler','Smuggler']]) {
     await page.evaluate(() => openMarkerDialog({lat:3000,lng:4000}));
     await page.locator('#marker-category').selectOption(category);
     await page.locator('#marker-type').selectOption(type);
@@ -31,13 +31,13 @@ module.exports = async function verifyHiddenMarkers(page, browser, origin) {
       archived:archive.markers.length, paths:markers.map(m => getTypeGroupForType(m.category,m.type).icon)};
   });
   assert.equal(result.ok,true);
-  assert.equal(result.count,6);
-  assert.equal(result.local,6);
-  assert.equal(result.archived,6);
-  assert.equal(new Set(result.paths).size,6);
+  assert.equal(result.count,7);
+  assert.equal(result.local,7);
+  assert.equal(result.archived,7);
+  assert.equal(new Set(result.paths).size,7);
   // Render at actual 17px marker size beside existing authoritative icons.
   const preview = await browser.newPage();
-  const icons = ['general-npc','fence','storefront','hitching-post','wardrobe','shady-dealer','dirty-guard','treasure','farmland'];
+  const icons = ['general-npc','fence','storefront','hitching-post','wardrobe','shady-dealer','dirty-guard','treasure','farmland','smuggler'];
   await preview.setContent(`<body style="background:#1b140e;color:#f2e2bd;font:16px sans-serif;display:flex;gap:24px;padding:30px">${icons.map(icon=>`<div style="text-align:center"><p>${icon}</p><div style="margin:auto;background:#d8c3a3;border:2px solid #c49a5a;border-radius:50%;width:24px;height:24px;display:grid;place-items:center"><img width="17" height="17" src="${origin}/images/icons/${icon}.svg"></div><p><img width="72" height="72" src="${origin}/images/icons/${icon}.svg"></p></div>`).join('')}</body>`);
   await preview.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
   const screenshot = path.join(os.tmpdir(),'rathan-hidden-icons.png');

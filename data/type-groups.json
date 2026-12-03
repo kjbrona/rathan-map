@@ -292,5 +292,11 @@
     "name": "Farmland",
     "icon": "images/icons/farmland.svg",
     "description": "Hidden farmland locations."
+  },
+  {
+    "id": "smuggler",
+    "name": "Smuggler",
+    "icon": "images/icons/smuggler.svg",
+    "description": "Smuggler NPC locations."
   }
 ]
