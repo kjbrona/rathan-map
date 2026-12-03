@@ -44,6 +44,7 @@ module.exports = async function verifyHiddenMarkers(page, browser, origin) {
     document.getElementById('edit-item-discovery-section').open=true;
   });
   await page.locator('#edit-marker-name').fill('Scroll regression saved');
+  await page.locator('#marker-details-form').evaluate(form => Promise.all(form.getAnimations().map(animation => animation.finished)));
   await page.locator('#edit-marker-save').scrollIntoViewIfNeeded();
   assert(await page.locator('#edit-marker-save').evaluate(button => {
     const rect=button.getBoundingClientRect();

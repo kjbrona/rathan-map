@@ -3,6 +3,7 @@ const DEFAULT_SERVER = { id: "rosalitarp", name: "RosalitaRP" };
 const SERVER_PROFILES_KEY = "explorer-server-profiles";
 const ACTIVE_SERVER_KEY = "explorer-active-server";
 const SERVER_SWITCH_TARGET_KEY = "explorer-explicit-server-switch";
+const sharedLocationTarget = readSharedLocationTarget();
 const explicitServerTarget = consumeServerSwitchTarget();
 let serverProfiles = readServerProfiles();
 const activeServerId = readActiveServerId();
@@ -11,6 +12,16 @@ let serverWriteQueue = Promise.resolve({ ok: true });
 let serverWriteFailed = false;
 let pendingServerWrites = 0;
 let serverLifecycleBusy = false;
+
+function readSharedLocationTarget() {
+  try {
+    const url = new URL(location.href);
+    const serverId = url.searchParams.get("server");
+    const markerId = url.searchParams.get("marker");
+    return /^[a-z0-9-]{1,80}$/.test(serverId || "") && markerId && markerId.length <= 200 && !markerId.includes("/")
+      ? { serverId, markerId } : null;
+  } catch (_) { return null; }
+}
 
 function hasServerCharacters() {
   return activeServerId === DEFAULT_SERVER.id;
@@ -21,7 +32,8 @@ function isServerArchived(id = activeServerId) {
 }
 
 function canEditServer() {
-  return hasEditorAccess() && !isServerArchived() && !serverLifecycleBusy && !serverSwitching;
+  return hasEditorAccess() && !isServerArchived() && !serverLifecycleBusy && !serverSwitching &&
+    !(typeof markerRecoveryBusy !== "undefined" && markerRecoveryBusy);
 }
 
 function validServerProfile(profile) {
@@ -71,11 +83,19 @@ async function publishMissingLandingProfile() {
 }
 
 function readActiveServerId() {
+  if (serverProfiles.some(p => p.id === sharedLocationTarget?.serverId)) return sharedLocationTarget.serverId;
   if (serverProfiles.some(p => p.id === explicitServerTarget)) return explicitServerTarget;
   return getLandingServer()?.id || DEFAULT_SERVER.id;
 }
 
 async function selectLandingServer() {
+  if (sharedLocationTarget) {
+    if (serverProfiles.some(p => p.id === sharedLocationTarget.serverId) && sharedLocationTarget.serverId !== activeServerId) {
+      await switchServer(sharedLocationTarget.serverId, true);
+      return serverSwitching;
+    }
+    return false;
+  }
   // Resolve the existing profile ID after cloud discovery; never duplicate its dataset.
   const landing = getLandingServer();
   if (!explicitServerTarget && landing && landing.id !== activeServerId) {
@@ -193,7 +213,7 @@ async function editServerProfile(create) {
   if (create) await switchServer(profile.id);
 }
 
-async function switchServer(id) {
+async function switchServer(id, preserveSharedLink = false) {
   if (serverSwitching || serverLifecycleBusy || id === activeServerId || !serverProfiles.some(p => p.id === id)) return;
   serverSwitching = true;
   const overlay = document.getElementById("server-switch-overlay");
@@ -206,6 +226,11 @@ async function switchServer(id) {
     sessionStorage.setItem("explorer-switch-map-view", JSON.stringify({ lat: center.lat, lng: center.lng, zoom: map.getZoom() }));
     localStorage.setItem(ACTIVE_SERVER_KEY, id);
     sessionStorage.setItem(SERVER_SWITCH_TARGET_KEY, id);
+    if (!preserveSharedLink && sharedLocationTarget) {
+      const url = new URL(location.href);
+      url.searchParams.delete("server"); url.searchParams.delete("marker");
+      history.replaceState(null, "", url);
+    }
     // Reload instead of rebinding mutable globals: old async work cannot target the next server.
     location.reload();
   } catch (error) {

@@ -832,6 +832,8 @@ async function initializeMarkerDetailsPanel() {
 }
 
 async function renderMarkerDetails(markerData) {
+  const shareButton = document.getElementById("copy-location-link");
+  if (shareButton) shareButton.disabled = !markerData;
   const fenceDetails = document.getElementById("fence-marker-details");
   if (fenceDetails && typeof fenceMarkerHtml === "function") fenceDetails.innerHTML = fenceMarkerHtml(markerData);
   const detailsSection = document.getElementById("marker-details-section");

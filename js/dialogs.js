@@ -731,6 +731,7 @@ async function saveMarkerFromDialog(event) {
   markerData.stateOverride =
     markerData.state !== "" && markerData.state !== markerData.stateAuto;
 
+  if (!confirmNearbyLocation(markerData)) return;
   saveLastUsedMarkerDefaults({
     status: markerData.status,
     confidence: markerData.confidence,

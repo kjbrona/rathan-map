@@ -27,9 +27,11 @@ async function initializeApp() {
   initializeStateZoneOverlay();
   initializeDialogs();
   initializeContextMenus();
+  initializeMarkerTools();
   await initializeFenceTracking();
   refreshMarkers();
   restoreServerMapView();
+  showSharedLocation();
 
   try {
     await initializeCandidateSurveyLayer();

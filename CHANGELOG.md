@@ -1,5 +1,11 @@
 # RedM Explorer
 
+## v1.3.81 Location Sharing, Duplicate Warnings and Recovery
+- Add Copy Location Link to selected markers and marker context menus. Links identify the server and marker, resolve cloud-discovered profiles, and temporarily reveal the linked marker without overwriting saved filters. Manual server switching clears the linked focus.
+- Warn before creating, moving or changing a marker type within 50 map units of another marker of the same category/type. Include filtered-out markers; allow intentional nearby locations.
+- Add Management → Undo / Recover Markers for the latest 30 edits/deletions made in this browser, scoped per server. Preserve original metadata and related herb changes; protect newer cloud changes with checked transactional recovery. Offline recovery remains local pending explicit sync.
+- Preserve existing datasets, Fence history and Firestore permissions. Add unit/browser regressions and usage documentation.
+
 ## v1.3.80 Simplified Fence Interface
 - Show known spawn status, last confirmed sighting/location and time, and Not Found status/time. Explain when a location was ruled out by a sighting elsewhere.
 - Hide contributor fields, counts, progress and detailed history; remove contributor prompts. Keep all saved observations, names, corrections and search history in storage and exports.

@@ -12,10 +12,10 @@
   />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
 
-  <link rel="stylesheet" href="css/main.css?v=1.3.80" />
-  <link rel="stylesheet" href="css/map.css?v=1.3.80" />
-  <link rel="stylesheet" href="css/sidebar.css?v=1.3.80" />
-  <link rel="stylesheet" href="css/dialogs.css?v=1.3.80" />
+  <link rel="stylesheet" href="css/main.css?v=1.3.81" />
+  <link rel="stylesheet" href="css/map.css?v=1.3.81" />
+  <link rel="stylesheet" href="css/sidebar.css?v=1.3.81" />
+  <link rel="stylesheet" href="css/dialogs.css?v=1.3.81" />
   <link rel="icon" type="image/png" sizes="32x32" href="images/favicons/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="images/favicons/favicon-16x16.png">
   <link rel="shortcut icon" href="images/favicons/favicon.ico">
@@ -53,6 +53,11 @@
           <button id="editor-list" type="button">List Editors</button>
         </div>
         <button id="sync-local-markers" type="button" disabled>Sync Local Markers</button>
+        <details id="marker-recovery-panel">
+          <summary>Undo / Recover Markers</summary>
+          <p>Last 30 edits and deletions made in this browser, for this server. Includes related herb changes. Imports, Fence observations and resets use their existing backups/history. Clearing browser storage removes recovery records.</p>
+          <div id="marker-recovery-list"></div>
+        </details>
           </div>
       <section class="server-controls nested-server-controls">
         <details class="filter-disclosure" id="server-disclosure">
@@ -212,6 +217,8 @@
         </div>
 
         <div id="fence-marker-details"></div>
+        <button id="copy-location-link" type="button" disabled>Copy Location Link</button>
+        <p id="location-tools-status" role="status"></p>
         <form id="marker-details-form" class="hidden">
           <div class="form-section">
             <h3>Basic Information</h3>
@@ -580,28 +587,29 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <script src="js/auth.js?v=1.3.80"></script>
-  <script src="js/config.js?v=1.3.80"></script>
-  <script src="js/serverProfiles.js?v=1.3.80"></script>
-  <script src="js/firebaseConfig.js?v=1.3.80"></script>
-  <script src="js/firebaseStorage.js?v=1.3.80"></script>
-  <script src="js/map.js?v=1.3.80"></script>
-  <script src="js/stateZones.js?v=1.3.80"></script>
-  <script src="js/categories.js?v=1.3.80"></script>
-  <script src="js/types.js?v=1.3.80"></script>
-  <script src="js/uses.js?v=1.3.80"></script>
-  <script src="js/templates.js?v=1.3.80"></script>
-  <script src="js/worldPosition.js?v=1.3.80"></script>
-  <script src="js/storage.js?v=1.3.80"></script>
-  <script src="js/ui.js?v=1.3.80"></script>
-  <script src="js/markers.js?v=1.3.80"></script>
-  <script src="js/markerManager.js?v=1.3.80"></script>
-  <script src="js/search.js?v=1.3.80"></script>
-  <script src="js/contextMenu.js?v=1.3.80"></script>
-  <script src="js/sidebar.js?v=1.3.80"></script>
-  <script src="js/dialogs.js?v=1.3.80"></script>
-  <script src="js/candidateSurvey.js?v=1.3.80"></script>
-  <script src="js/serverArchive.js?v=1.3.80"></script>
+  <script src="js/auth.js?v=1.3.81"></script>
+  <script src="js/config.js?v=1.3.81"></script>
+  <script src="js/serverProfiles.js?v=1.3.81"></script>
+  <script src="js/firebaseConfig.js?v=1.3.81"></script>
+  <script src="js/firebaseStorage.js?v=1.3.81"></script>
+  <script src="js/map.js?v=1.3.81"></script>
+  <script src="js/stateZones.js?v=1.3.81"></script>
+  <script src="js/categories.js?v=1.3.81"></script>
+  <script src="js/types.js?v=1.3.81"></script>
+  <script src="js/uses.js?v=1.3.81"></script>
+  <script src="js/templates.js?v=1.3.81"></script>
+  <script src="js/worldPosition.js?v=1.3.81"></script>
+  <script src="js/storage.js?v=1.3.81"></script>
+  <script src="js/ui.js?v=1.3.81"></script>
+  <script src="js/markers.js?v=1.3.81"></script>
+  <script src="js/markerTools.js?v=1.3.81"></script>
+  <script src="js/markerManager.js?v=1.3.81"></script>
+  <script src="js/search.js?v=1.3.81"></script>
+  <script src="js/contextMenu.js?v=1.3.81"></script>
+  <script src="js/sidebar.js?v=1.3.81"></script>
+  <script src="js/dialogs.js?v=1.3.81"></script>
+  <script src="js/candidateSurvey.js?v=1.3.81"></script>
+  <script src="js/serverArchive.js?v=1.3.81"></script>
 <div id="server-switch-overlay" role="status" hidden>Saving and switching servers…</div>
 <div id="server-management-dialog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="server-management-title">
   <div class="modal-content"><div class="modal-header"><h2 id="server-management-title">Server Management</h2><button id="server-management-close" type="button" aria-label="Close server management">&times;</button></div>
@@ -615,8 +623,8 @@
   <h3>Archived Servers</h3><div id="archived-server-list"></div>
   <p id="server-management-message" role="status"></p></div>
 </div>
-  <script src="js/fenceTracking.js?v=1.3.80"></script>
-  <script src="js/main.js?v=1.3.80"></script>
+  <script src="js/fenceTracking.js?v=1.3.81"></script>
+  <script src="js/main.js?v=1.3.81"></script>
 </body>
 </html>
 

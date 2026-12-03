@@ -89,6 +89,11 @@ async function updateMarker(markerId, updates) {
     return;
   }
 
+  const candidate = { ...markerData, ...updates };
+  if (["x", "y", "category", "type"].some(key => candidate[key] !== markerData[key]) &&
+      typeof confirmNearbyLocation === "function" && !confirmNearbyLocation(candidate)) return;
+  const previous = JSON.parse(JSON.stringify(markers));
+
   Object.assign(markerData, updates);
 
   if (updates && updates.worldPosition === null) {
@@ -98,6 +103,15 @@ async function updateMarker(markerId, updates) {
   updateMarkerStateFromCoordinates(markerData);
   markerData.modifiedAt = new Date().toISOString();
   const related = syncHerbSharedFields(markerData, updates);
+
+  if (typeof recordMarkerRecovery === "function") {
+    try {
+      const changed = [markerData, ...related];
+      recordMarkerRecovery(changed.map(marker => previous.find(old => old.id === marker.id)), changed, "edit");
+    } catch (error) {
+      markers = previous; alert(`Edit cancelled: recovery could not be saved. ${error.message}`); return;
+    }
+  }
 
   await persistMarker(markerData, related);
   selectMarker(markerId);
@@ -238,10 +252,17 @@ async function moveSelectedMarkerTo(latlng) {
 
 async function deleteMarker(markerId) {
   if (!canEditServer()) return { ok: false, message: "Server is read only." };
+  const marker = getMarkerById(markerId);
+  if (!marker) return;
+  if (typeof recordMarkerRecovery === "function") {
+    try { recordMarkerRecovery([marker], [], "delete"); }
+    catch (error) { alert(`Deletion cancelled: recovery could not be saved. ${error.message}`); return; }
+  }
   markers = markers.filter((marker) => marker.id !== markerId);
 
   selectedMarkerId = null;
   await removeStoredMarker(markerId);
+  if (typeof renderMarkerRecovery === "function") renderMarkerRecovery();
   refreshMarkers();
   renderMarkerDetails(null);
   updateMarkerStats();
@@ -307,6 +328,7 @@ function applyRemoteMarkers(remoteMarkers) {
 }
 
 function isMarkerVisible(markerData) {
+  if (typeof sharedMarkerId !== "undefined" && sharedMarkerId === markerData.id) return true;
   if (typeof fencePassesFilter === "function" && !fencePassesFilter(markerData)) return false;
   if (hasServerCharacters() && activeFilters.character && !normalizeKnownBy(markerData.knownBy).includes(activeFilters.character)) return false;
   if (activeFilters.state && markerData.state !== activeFilters.state) {
@@ -493,6 +515,7 @@ function normalizeFilterArray(value) {
 }
 
 function applyFilterChange() {
+  if (typeof sharedMarkerId !== "undefined") sharedMarkerId = null;
   if (selectedMarkerId) {
     const selectedMarker = getMarkerById(selectedMarkerId);
 

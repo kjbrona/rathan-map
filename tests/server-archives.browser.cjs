@@ -75,6 +75,7 @@ async function main() {
     await page.waitForFunction(() => document.getElementById("app-subtitle").textContent.includes("New Server"));
     assert.equal(await page.locator(".category-marker").count(), 0);
     await require("./hidden-markers.browser.cjs")(page, browser, origin);
+    await require("./marker-tools.browser.cjs")(page, origin);
     assert.deepEqual(errors, []);
     // Real SDK-present paths: a hanging Firestore read must not prevent local UI binding.
     for (const mode of ["stalled", "denied", "connected"]) {

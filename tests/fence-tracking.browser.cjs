@@ -32,6 +32,7 @@ async function main(){
       }};
       window.firebase={apps:[{}],app:()=>({}),firestore:()=>db};
     });
+    page.on('dialog',d=>d.accept(d.type()==='prompt'?'Tester':undefined));
     await page.goto(origin);await page.waitForFunction(()=>fenceTrackingReady && markers.length===1);
     await page.locator('#fence-panel > summary').click();
     assert.equal(await page.locator('#fence-counts, #fence-progress, #fence-history-list').count(),0);
@@ -60,7 +61,6 @@ async function main(){
     await page.locator('#fence-unchecked').check();assert.equal(await page.locator('.category-marker').count(),1);
     await page.locator('#fence-unchecked').uncheck();
     await page.evaluate(()=>selectMarker(markers.find(m=>m.name==='Current').id));
-    page.on('dialog',d=>d.accept(d.type()==='prompt'?'Tester':undefined));
     await page.locator('#fence-marker-details').getByRole('button',{name:'Searched — Not Found',exact:true}).click();
     await page.waitForFunction(()=>!fenceTrackingBusy && !fenceTracking.current);
     assert((await page.locator('#fence-marker-details').innerText()).includes('Not Found:'));

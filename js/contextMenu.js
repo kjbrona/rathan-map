@@ -40,6 +40,7 @@ function openMarkerContextMenu(markerId, originalEvent) {
       label: "Copy Coordinates",
       action: () => copyMarkerCoordinates(markerData),
     },
+    { label: "Copy Location Link", action: () => copyLocationLink(markerId) },
   ]);
 }
 

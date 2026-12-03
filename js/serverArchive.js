@@ -9,6 +9,7 @@ const ARCHIVE_SETTING_KEYS = [
 ];
 
 function applyServerReadOnlyUI() {
+  if (typeof renderMarkerRecovery === "function") renderMarkerRecovery();
   if (typeof renderFencePanel === "function") renderFencePanel();
   const archived = isServerArchived();
   const status = document.getElementById("server-readonly-status");

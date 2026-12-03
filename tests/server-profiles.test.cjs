@@ -49,7 +49,7 @@ const db = {
     };
   },
 };
-function session(id = "rosalitarp", explicit = true) {
+function session(id = "rosalitarp", explicit = true, url = "https://explorer.rathan.com/") {
   local.setItem("explorer-active-server", id);
   if (explicit) local.setItem("explorer-explicit-server-switch", id);
   else local.removeItem("explorer-explicit-server-switch");
@@ -61,11 +61,12 @@ function session(id = "rosalitarp", explicit = true) {
   };
   let reloads = 0;
   const c = vm.createContext({
-    setTimeout, clearTimeout,
+    setTimeout, clearTimeout, URL,
     hasEditorAccess: () => true, isOwner: () => true, accountGeneration: 0,
     console: { log() {}, warn() {}, error() {} }, localStorage: local,
     sessionStorage: local, window: { addEventListener() {} },
-    location: { reload() { reloads++; } }, alert() {},
+    location: { href: url, reload() { reloads++; } },
+    history: { replaceState(_state, _title, value) { c.location.href = String(value); } }, alert() {},
     document: { getElementById: element, createElement: () => element(Math.random()), addEventListener() {} },
     map: { getCenter: () => ({ lat: 2, lng: 3 }), getZoom: () => 1 },
     L: { layerGroup: () => ({}) },
