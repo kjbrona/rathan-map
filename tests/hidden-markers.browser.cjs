@@ -5,6 +5,17 @@ const os = require('node:os');
 module.exports = async function verifyHiddenMarkers(page, browser, origin) {
   await page.waitForFunction(() => TYPE_DATA.hidden?.length === 4);
   assert((await page.locator('#category-list').innerText()).includes('Hidden'));
+  assert.deepEqual((await page.locator('.category-filter-toggle').allTextContents()).slice(0,2).map(text=>text.replace(/[>▸▾▶▼]/g,'').trim()), ['NPCs','Hidden']);
+  await page.evaluate(() => clearSelectedMarker());
+  assert.equal(await page.locator('#copy-location-link').isVisible(), false);
+  const resetButtons = await page.locator('.filter-actions button').evaluateAll(buttons => buttons.map(button => {
+    const rect = button.getBoundingClientRect();
+    return {top:rect.top,height:rect.height,fits:button.scrollWidth <= button.clientWidth};
+  }));
+  assert.equal(resetButtons.length,2);
+  assert.equal(resetButtons[0].top,resetButtons[1].top);
+  assert(resetButtons.every(button=>button.height<=30 && button.fits));
+  await page.screenshot({path:path.join(os.tmpdir(),'rathan-compact-sidebar.png')});
   for (const [category, type, name] of [['hidden','farmland','Farmland'], ['hidden','stable','Stable'], ['hidden','treasure','Treasure'], ['hidden','wardrobe','Wardrobe'], ['npcs','shady-dealer','Shady Dealer'], ['npcs','dirty-guard','Dirty Guard'], ['npcs','smuggler','Smuggler']]) {
     await page.evaluate(() => openMarkerDialog({lat:3000,lng:4000}));
     await page.locator('#marker-category').selectOption(category);
@@ -13,6 +24,7 @@ module.exports = async function verifyHiddenMarkers(page, browser, origin) {
     await page.locator('#marker-save').click();
     await page.waitForFunction(() => pendingServerWrites === 0);
     assert.equal(await page.locator('#edit-marker-type').inputValue(), type);
+    assert.equal(await page.locator('#copy-location-link').isVisible(), true);
     await page.locator('#edit-marker-name').fill(`${name} edited`);
     await page.locator('#edit-marker-save').click();
     await page.waitForFunction(() => pendingServerWrites === 0);

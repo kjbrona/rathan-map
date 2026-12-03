@@ -1,14 +1,14 @@
 /*
 ==================================================
 RedM Explorer
-Version : 1.3.81
+Version : 1.3.82
 Creator : Rathan
 ==================================================
 */
 
 const APP_NAME = "RedM Explorer";
 const APP_SUBTITLE = "Community Resource Map";
-const APP_VERSION = "1.3.81";
+const APP_VERSION = "1.3.82";
 const APP_CREATOR = "Rathan";
 const DEFAULT_DANGER_RADIUS = 50;
 

@@ -480,7 +480,8 @@ function renderCategoryList() {
   const list = document.getElementById("category-list");
   list.innerHTML = "";
 
-  const filterCategories = [...CATEGORIES].sort((a, b) => Number(b.id === "npcs") - Number(a.id === "npcs"));
+  const priority = id => id === "npcs" ? 0 : id === "hidden" ? 1 : 2;
+  const filterCategories = [...CATEGORIES].sort((a, b) => priority(a.id) - priority(b.id));
   filterCategories.forEach((category) => {
     const types = TYPE_DATA[category.id] || [];
     const isExpanded = expandedCategoryFilters.has(category.id);
@@ -833,7 +834,10 @@ async function initializeMarkerDetailsPanel() {
 
 async function renderMarkerDetails(markerData) {
   const shareButton = document.getElementById("copy-location-link");
-  if (shareButton) shareButton.disabled = !markerData;
+  if (shareButton) {
+    shareButton.disabled = !markerData;
+    shareButton.hidden = !markerData;
+  }
   const fenceDetails = document.getElementById("fence-marker-details");
   if (fenceDetails && typeof fenceMarkerHtml === "function") fenceDetails.innerHTML = fenceMarkerHtml(markerData);
   const detailsSection = document.getElementById("marker-details-section");

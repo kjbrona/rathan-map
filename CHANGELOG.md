@@ -1,5 +1,10 @@
 # RedM Explorer
 
+## v1.3.82 Compact Sidebar
+- Show Copy Location Link only while a marker is selected, including for signed-out viewers.
+- Place Hidden immediately below NPCs in category filters, preserving the order of other categories.
+- Use single-line compact filter reset buttons and tighter sidebar spacing while retaining readable text and scrollable marker actions.
+
 ## v1.3.81 Location Sharing, Duplicate Warnings and Recovery
 - Add Copy Location Link to selected markers and marker context menus. Links identify the server and marker, resolve cloud-discovered profiles, and temporarily reveal the linked marker without overwriting saved filters. Manual server switching clears the linked focus.
 - Warn before creating, moving or changing a marker type within 50 map units of another marker of the same category/type. Include filtered-out markers; allow intentional nearby locations.

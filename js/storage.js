@@ -105,6 +105,7 @@ const SUPPORTED_IMPORT_VERSIONS = [
   "1.3.79",
   "1.3.80",
   "1.3.81",
+  "1.3.82",
 ];
 
 const MARKER_STORAGE_FIELDS = [

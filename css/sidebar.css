@@ -24,7 +24,7 @@ Creator : Rathan
 
 .sidebar-panel {
   flex: 0 0 auto;
-  padding: 12px 14px;
+  padding: 8px 14px;
   border-bottom: 1px solid rgba(196, 154, 90, 0.28);
 }
 
@@ -32,7 +32,7 @@ Creator : Rathan
   display: flex;
   align-items: center;
   gap: 3px;
-  padding-top: 14px;
+  padding-top: 10px;
 }
 
 .sidebar-header > div {
@@ -66,13 +66,13 @@ Creator : Rathan
 
 .sidebar-tools {
   display: grid;
-  gap: 10px;
+  gap: 6px;
   padding-top: 5px;
 }
 
 .search-control {
   display: grid;
-  gap: 5px;
+  gap: 3px;
   color: #c8aa72;
   font-size: 15px;
   line-height: 1.4;
@@ -81,7 +81,7 @@ Creator : Rathan
 .search-control input {
   width: 100%;
   box-sizing: border-box;
-  padding: 8px 9px;
+  padding: 6px 8px;
   background: #241b13;
   color: #a88b5f;
   border: 1px solid #5a3a1e;
@@ -248,7 +248,7 @@ Creator : Rathan
 }
 
 .sidebar-panel h2 {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: #e4c27a;
   font-family: "Rye", Georgia, "Times New Roman", serif;
   font-size: 13px;
@@ -299,7 +299,7 @@ Creator : Rathan
 
 #marker-details-form label {
   display: block;
-  margin-bottom: 7px;
+  margin-bottom: 6px;
   color: #c8aa72;
   font-size: 15px;
   line-height: 1.4;
@@ -309,8 +309,8 @@ Creator : Rathan
 #marker-details-form select,
 #marker-details-form textarea {
   width: 100%;
-  margin-top: 4px;
-  padding: 7px;
+  margin-top: 3px;
+  padding: 5px;
   box-sizing: border-box;
   background: #2a2118;
   color: #f2e2bd;
@@ -584,13 +584,15 @@ Creator : Rathan
 
 .filter-actions button,
 .filter-clear-button {
-  padding: 3px 7px;
+  padding: 4px 6px;
+  min-height: 26px;
+  white-space: nowrap;
   background: #2a2118;
   color: #f2e2bd;
   border: 1px solid #8b5a2b;
   cursor: pointer;
-  font-size: 15px;
-  line-height: 1.15;
+  font-size: 12px;
+  line-height: 1.2;
   transition: background 160ms ease, border-color 160ms ease;
 }
 
@@ -1075,9 +1077,9 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .account-controls input { width: 100%; box-sizing: border-box; }
 .account-controls [hidden] { display: none !important; }
 
-.compact-controls { padding: 8px 14px; }
+.compact-controls { padding: 6px 14px; }
 .compact-controls summary h2 { margin: 0; }
-.disclosure-controls { padding-top: 10px; }
+.disclosure-controls { padding-top: 6px; }
 .compact-controls summary:focus-visible { outline: 2px solid #c49a5a; outline-offset: 3px; }
 
 #character-filter-control[hidden] { display: none; }
@@ -1095,3 +1097,20 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 #marker-recovery-list { max-height: 260px; overflow-y: auto; }
 .marker-recovery-row { padding: 8px 0; border-top: 1px solid #8b5a2b; overflow-wrap: anywhere; }
 #location-tools-status { font-size: 12px; overflow-wrap: anywhere; }
+
+/* Compact selection tools without empty rows in the unselected sidebar. */
+#copy-location-link {
+  padding: 3px 8px;
+  min-height: 26px;
+  margin: 0 0 6px;
+  border: 1px solid #8b5a2b;
+  background: #2a2118;
+  color: #f2e2bd;
+  font-size: 13px;
+  cursor: pointer;
+}
+#copy-location-link:hover, #copy-location-link:focus-visible { border-color: #c49a5a; background: #3a2a1d; }
+#copy-location-link[hidden], #fence-marker-details:empty,
+#location-tools-status:empty, #server-readonly-status:empty,
+.no-marker-selected #marker-details-form { display: none; }
+#location-tools-status { margin: 4px 0; grid-column: 1 / -1; }
