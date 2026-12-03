@@ -35,7 +35,9 @@ async function main(){
     await page.goto(origin);await page.waitForFunction(()=>fenceTrackingReady && markers.length===1);
     await page.locator('#fence-panel > summary').click();
     assert((await page.locator('#fence-counts').innerText()).includes('Known: 1'));
-    assert((await page.locator('#fence-countdown').innerText()).includes('Relocates in'));
+    assert.equal(await page.locator('#fence-countdown').count(),0);
+    assert.equal(await page.locator('#account-disclosure #server-disclosure').count(),1);
+    assert.equal(await page.locator('#quick-filters-disclosure #map-layers-section').count(),1);
     for(const [state,name] of [['unconfirmed','Potential'],['not-found','Searched'],['known','Historical'],['found','Current']]){
       await page.evaluate(()=>openMarkerDialog({lat:3100,lng:4100}));
       await page.locator('#marker-category').selectOption('npcs');await page.locator('#marker-type').selectOption('fence');
@@ -44,20 +46,21 @@ async function main(){
     }
     assert.equal(await page.evaluate(()=>markers.length),5);
     assert((await page.locator('#fence-current').innerText()).includes('Search successful'));
-    assert.equal(await page.evaluate(()=>new Set(markers.map(m=>fenceLocationInfo(m).state)).size),4);
+    assert.equal(await page.evaluate(()=>new Set(markers.map(m=>fenceLocationInfo(m).state)).size),3);
     const preview=await browser.newPage({viewport:{width:900,height:260}});
     await preview.setContent(`<body style="background:#1b140e;color:#f2e2bd;font:16px sans-serif;display:flex;gap:35px;padding:20px">${['current','known','searched','unconfirmed'].map(state=>`<div style="text-align:center"><p>${state}</p><div style="margin:auto;background:#d8c3a3;border:2px solid #c49a5a;border-radius:50%;width:24px;height:24px;display:grid;place-items:center"><img width="17" height="17" src="${origin}/images/icons/fence-${state}.svg"></div><p><img width="72" height="72" src="${origin}/images/icons/fence-${state}.svg"></p></div>`).join('')}</body>`);
     await preview.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
     const iconPreview=path.join(require('node:os').tmpdir(),'rathan-fence-icons.png');await preview.screenshot({path:iconPreview});console.log(`Icon preview: ${iconPreview}`);await preview.close();
     await page.locator('#fence-state-filter').selectOption('unconfirmed');assert.equal(await page.locator('.category-marker').count(),1);
     await page.locator('#fence-state-filter').selectOption('');
-    await page.locator('#fence-unchecked').check();assert.equal(await page.locator('.category-marker').count(),3);
+    assert.equal(await page.evaluate(()=>fenceLocationInfo(getMarkerById('legacy')).ruledOut),true);
+    await page.locator('#fence-unchecked').check();assert.equal(await page.locator('.category-marker').count(),1);
     await page.locator('#fence-unchecked').uncheck();
     await page.evaluate(()=>selectMarker(markers.find(m=>m.name==='Current').id));
     page.on('dialog',d=>d.accept(d.type()==='prompt'?'Tester':undefined));
     await page.locator('#fence-marker-details').getByRole('button',{name:'Searched — Not Found',exact:true}).click();
     await page.waitForFunction(()=>!fenceTrackingBusy && !fenceTracking.current);
-    await page.locator('#fence-marker-details').getByRole('button',{name:'Clear Weekly Search Status',exact:true}).click();
+    await page.locator('#fence-marker-details').getByRole('button',{name:'Clear Search Status',exact:true}).click();
     await page.waitForFunction(()=>!fenceTrackingBusy && fenceLocationInfo(getMarkerById(selectedMarkerId)).state==='known');
     const exported=await page.evaluate(async()=>({backup:createMarkerExport(markers),archive:await createServerArchive()}));
     assert(exported.backup.fenceTracking.observations.length>=4);assert.deepEqual(exported.archive.fenceTracking,exported.backup.fenceTracking);
@@ -69,7 +72,11 @@ async function main(){
     await page.waitForFunction(()=>!fenceTrackingBusy);
     assert.equal(await page.evaluate(()=>fenceTracking.observations.length),before);
     // Advance only the application's clock; the refresh timer derives expiry without writes.
-    await page.evaluate(()=>{const next=rotatingNpcBoundary(Date.now(),fenceTracking.schedule).next;Date.now=()=>next;tickFenceRotation();});
+    await page.evaluate(()=>{const next=rotatingNpcBoundary(Date.now(),fenceTracking.schedule).next;Date.now=()=>next+604800000*8;refreshFenceViews();});
+    assert.equal(await page.evaluate(()=>markers.some(m=>['searched','current'].includes(fenceLocationInfo(m).state))),true);
+    await page.evaluate(()=>window.failFenceWrites=false);
+    await page.locator('#fence-reset').click();
+    await page.waitForFunction(()=>!fenceTrackingBusy && fenceTracking.searchId !== 'manual-initial');
     assert.equal(await page.evaluate(()=>markers.some(m=>['searched','current'].includes(fenceLocationInfo(m).state))),false);
     assert.equal(await page.evaluate(()=>fenceTracking.observations.length),before);
     await page.evaluate(()=>selectMarker('legacy'));
@@ -77,7 +84,7 @@ async function main(){
     assert.equal(await page.locator('.leaflet-popup').getByRole('button',{name:'Fence Found Here',exact:true}).isVisible(),true);
     assert((await page.locator('.leaflet-popup').innerText()).includes('Original notes'));
     assert.deepEqual(errors,[]);
-    console.log('PASS: browser Fence panel, four creation states/icons, actions, conflict confirmation, state/unchecked filters, countdown, archive/export/import, failure handling, and open-page rotation expiry.');
+    console.log('PASS: browser Fence panel, four creation states/icons, actions, conflict confirmation, state/unchecked filters, manual reset, archive/export/import, failure handling, and no timed expiry and preserved reset history.');
   }finally{await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

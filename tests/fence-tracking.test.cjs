@@ -37,22 +37,26 @@ async function main() {
   s.run('fenceTracking=applyFenceObservation(fenceTracking,unknown,"not-found","Jim",now,"obs1")');
   assert.equal(s.run('fenceLocationInfo(unknown,fenceTracking,now).confirmed'),false);
   assert.equal(s.run('fenceLocationInfo(unknown,fenceTracking,now).state'),'searched');
-  assert.equal(s.run('fenceLocationInfo(unknown,fenceTracking,now+604800000).state'),'unconfirmed');
+  assert.equal(s.run('fenceLocationInfo(unknown,fenceTracking,now+604800000).state'),'searched');
   s.run('fenceTracking=applyFenceObservation(fenceTracking,legacy,"found","Tom",now,"obs2")');
   s.run('fenceTracking=applyFenceObservation(fenceTracking,legacy,"found","Tom",now+1,"obs3")');
   assert.equal(s.run('fenceLocationInfo(legacy,fenceTracking,now).count'),1);
   s.run('fenceTracking=applyFenceObservation(fenceTracking,unknown,"found","Jim",now+2,"obs4")');
-  assert.equal(s.run('fenceLocationInfo(legacy,fenceTracking,now).state'),'known');
+  assert.equal(s.run('fenceLocationInfo(legacy,fenceTracking,now).state'),'searched');
+  assert.equal(s.run('fenceLocationInfo(legacy,fenceTracking,now).ruledOut'),true);
+  assert.equal(s.run('fenceLocationInfo({...legacy,id:"unvisited"},fenceTracking,now).state'),'searched');
+  assert.equal(s.run('fenceLocationInfo({...unknown,id:"potential"},fenceTracking,now).state'),'unconfirmed');
+  assert.equal(s.run('fenceLocationInfo(legacy,applyFenceReset(fenceTracking,now+3,"reset-preview","Tom"),now+3).state'),'known');
   assert.equal(s.run('fenceLocationInfo(unknown,fenceTracking,now).state'),'current');
-  assert.equal(s.run('fenceLocationInfo(unknown,fenceTracking,now+604800000).state'),'known');
-  assert.equal(s.run('fenceLocationInfo(unknown,applyFenceObservation(fenceTracking,unknown,"found","Jim",now+604800000,"next-week"),now+604800000).count'),2);
+  assert.equal(s.run('fenceLocationInfo(unknown,fenceTracking,now+604800000).state'),'current');
+  assert.equal(s.run('fenceLocationInfo(unknown,applyFenceObservation(fenceTracking,unknown,"found","Jim",now+604800000,"next-week"),now+604800000).count'),1);
   assert.equal(s.run('fenceSearchSummary([legacy,unknown],fenceTracking,now).percent'),100);
   s.run('fenceTracking=applyFenceObservation(fenceTracking,unknown,"clear","Jim",now+3,"obs5")');
   assert.equal(s.run('fenceLocationInfo(unknown,fenceTracking,now).state'),'known');
   assert.equal(s.run('fenceLocationInfo(unknown,fenceTracking,now).count'),1);
   s.run('fenceTracking=applyFenceObservation(fenceTracking,legacy,"not-found","Tom",now+4,"obs6")');
   assert.equal(s.run('fenceLocationInfo(legacy,fenceTracking,now).confirmed'),true);
-  assert.equal(s.run('fenceLocationInfo(legacy,fenceTracking,now+604800000*5).state'),'known');
+  assert.equal(s.run('fenceLocationInfo(legacy,fenceTracking,now+604800000*5).state'),'searched');
   assert.equal(s.run('fenceTracking.observations.length'),6);
   s.run('fenceTracking=applyFenceObservation(fenceTracking,unknown,"correct","Jim",now+5,"unused",{id:"obs4",reason:"Wrong NPC"})');
   assert.equal(s.run('fenceLocationInfo(unknown,fenceTracking,now).count'),0);
@@ -60,6 +64,19 @@ async function main() {
   assert(s.run('fenceTracking.observations.find(o=>o.id==="obs4").invalidated'));
   assert.throws(()=>s.run('validateFenceTracking(fenceTracking,"other")'));
   assert.throws(()=>s.run('validateFenceTracking({...fenceTracking, observations:[{...fenceTracking.observations[0],rotationId:"2026-11-28"}]},"ranch")'));
+  // Continue the last weekly search without inventing dates, changing IDs or expiring it.
+  s.c.oldWeekly={schemaVersion:1,serverId:'ranch',npcType:'fence',schedule:{weekday:5,hour:8,minute:0},locations:{},observations:[{
+    id:'old-found',markerId:'legacy',serverId:'ranch',rotationId:'2026-11-20T08:00:00.000Z',observedAt:'2026-11-21T10:00:00.000Z',result:'found',contributor:'Tom'
+  }],current:{markerId:'legacy',rotationId:'2026-11-20T08:00:00.000Z',observationId:'old-found'}};
+  s.run('converted=manualFenceTracking(validateFenceTracking(oldWeekly,"ranch"))');
+  assert.equal(s.run('fenceLocationInfo(legacy,converted,now+604800000*10).state'),'current');
+  s.run('continued=applyFenceObservation(converted,legacy,"found","Tom",now,"new-found")');
+  assert.equal(s.run('fenceLocationInfo(legacy,continued,now).count'),1);
+  assert.deepEqual(JSON.parse(s.run('JSON.stringify(continued.observations[0])')),s.c.oldWeekly.observations[0]);
+  s.run('reset=applyFenceReset(continued,now+1,"test-reset","Jim")');
+  assert.equal(s.run('fenceLocationInfo(legacy,reset,now+2).state'),'known');
+  assert.equal(s.run('reset.observations.length'),2);
+  assert.equal(s.run('fenceSearchSummary([legacy],reset,now+2).searched'),0);
 
   // Optimistic Firestore test double: retries on document-version contention.
   // No production credentials or data are used.
@@ -106,25 +123,31 @@ async function main() {
   assert.equal(JSON.stringify(docs.get('servers/ranch/rotatingNpcs/fence')),before);
   assert(!docs.has('servers/other/rotatingNpcs/fence'));
   docs.set('serverProfiles/ranch',{status:'active'});
+  const revision=docs.get('servers/ranch/rotatingNpcs/fence').revision;
+  for(const c of [a,b])c.c.expectedRevision=revision;
+  const resets=await Promise.allSettled([a.run('commitFenceObservation(null,"reset",{expectedRevision})'),b.run('commitFenceObservation(null,"reset",{expectedRevision})')]);
+  assert.equal(resets.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal(resets.filter(r=>r.status==='rejected').length,1);
+  assert.equal(docs.get('servers/ranch/rotatingNpcs/fence').current,null);
   const delayed=client();delayed.c.marker=legacy;
-  delayed.c.testNow=Date.parse('2026-11-27T07:59:59.999Z');
+  delayed.c.testNow=Date.parse(docs.get('servers/ranch/rotatingNpcs/fence').searches.at(-1).startedAt)+1000;
   delayed.c.delayedDb={collection:db.collection,runTransaction:callback=>db.runTransaction(tx=>callback({
-    set:tx.set,get:async ref=>{const snapshot=await tx.get(ref);delayed.c.testNow=Date.parse('2026-11-27T08:00:00.000Z');return snapshot;},
+    set:tx.set,get:async ref=>{const snapshot=await tx.get(ref);delayed.c.testNow+=1;return snapshot;},
   }))};
   delayed.run('firebaseDb=delayedDb;Date.now=()=>testNow');
   await delayed.run('commitFenceObservation(marker,"found")');
-  assert.equal(docs.get('servers/ranch/rotatingNpcs/fence').observations.at(-1).rotationId,'2026-11-27T08:00:00.000Z');
+  assert.equal(docs.get('servers/ranch/rotatingNpcs/fence').observations.at(-1).rotationId,docs.get('servers/ranch/rotatingNpcs/fence').searchId);
   assert.equal(delayed.run('isTrackedFence({category:"npcs",type:"shady-dealer"})'),false);
   // A historical pointer stays historical when imported in a later rotation.
   delayed.c.oldBackup=JSON.parse(JSON.stringify(docs.get('servers/ranch/rotatingNpcs/fence')));
-  delayed.c.testNow=Date.parse('2026-12-04T08:00:00.000Z');
+  delayed.c.testNow+=604800000;
   // Use the normal transaction double so the test clock is no longer changed by reads.
   delayed.c.db=db;delayed.run('firebaseDb=db');
   await delayed.run('importFenceTracking(oldBackup,true)');
-  assert.equal(docs.get('servers/ranch/rotatingNpcs/fence').current,null);
+  assert(docs.get('servers/ranch/rotatingNpcs/fence').current);
   assert.equal(docs.get('servers/ranch/rotatingNpcs/fence').observations.length,delayed.c.oldBackup.observations.length);
   delayed.c.oldBackup.serverId='other';
   await assert.rejects(delayed.run('importFenceTracking(oldBackup)'),/Invalid Fence/);
-  console.log('PASS: fixed UTC/DST/year boundaries, all derived states, expiry, legacy preservation, distinct counts, corrections, progress, validation, contending clients, single current pointer, conflict confirmation, failed writes, archive guard and server isolation.');
+  console.log('PASS: fixed UTC/DST/year boundaries, all derived states, no timed expiry, legacy preservation, distinct counts, corrections, progress, validation, contending clients, single current pointer, conflict confirmation, failed writes, archive guard and server isolation.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

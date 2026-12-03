@@ -156,7 +156,7 @@ function initializeFilterDisclosures() {
     ["account", "account-disclosure"],
     ["server", "server-disclosure"],
     ["quickFilters", "quick-filters-disclosure"],
-    ["mapLayers", "map-layers-disclosure"],
+
   ].forEach(([key, elementId]) => {
     const disclosure = document.getElementById(elementId);
 

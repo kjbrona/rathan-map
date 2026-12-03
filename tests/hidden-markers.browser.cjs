@@ -35,6 +35,26 @@ module.exports = async function verifyHiddenMarkers(page, browser, origin) {
   assert.equal(result.local,7);
   assert.equal(result.archived,7);
   assert.equal(new Set(result.paths).size,7);
+  // Expanded panels plus a long editor must not clip the Save button below the viewport.
+  const originalViewport = page.viewportSize();
+  await page.setViewportSize({width:1000,height:600});
+  await page.evaluate(() => {
+    for (const id of ['account-disclosure','server-disclosure','quick-filters-disclosure']) document.getElementById(id).open=true;
+    selectMarker(markers[0].id);
+    document.getElementById('edit-item-discovery-section').open=true;
+  });
+  await page.locator('#edit-marker-name').fill('Scroll regression saved');
+  await page.locator('#edit-marker-save').scrollIntoViewIfNeeded();
+  assert(await page.locator('#edit-marker-save').evaluate(button => {
+    const rect=button.getBoundingClientRect();
+    return rect.top>=0 && rect.bottom<=innerHeight && button.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));
+  }));
+  await page.locator('#edit-marker-save').click();
+  await page.waitForFunction(()=>pendingServerWrites===0 && markers[0].name==='Scroll regression saved');
+  await page.evaluate(() => {
+    for (const id of ['account-disclosure','server-disclosure','quick-filters-disclosure']) document.getElementById(id).open=false;
+  });
+  await page.setViewportSize(originalViewport);
   // Render at actual 17px marker size beside existing authoritative icons.
   const preview = await browser.newPage();
   const icons = ['general-npc','fence','storefront','hitching-post','wardrobe','shady-dealer','dirty-guard','treasure','farmland','smuggler'];

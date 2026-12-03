@@ -1,5 +1,16 @@
 # RedM Explorer
 
+## v1.3.78 Manual Fence Searches and Sidebar Groups
+- Confirming a Fence location marks other known spawns Not Found in that search without inventing visit records or losing confirmation history.
+- Replaced scheduled Fence expiry with an explicit, confirmed Start New Search reset shared across the active server. Statuses now persist indefinitely until changed or reset.
+- Preserve known spawns, all observations, corrections, and old weekly backup history. Record each manual search start and contributor; retain atomic current-location and reset handling.
+- Removed relocation predictions/countdown and renamed the panel/history around searches.
+- Nested Server under Management and combined Quick Filters and Map Layers in one Filters & Layers disclosure.
+
+## v1.3.77 Reachable Marker Editor Actions
+- Allow the full sidebar to scroll vertically when its panels exceed the window height, keeping the selected marker’s Save/Delete controls reachable.
+- Preserve the existing category and marker-form scrolling and all saved data.
+
 ## v1.3.76 Smuggler NPC
 - Added Smuggler alphabetically under NPCs with a matching 24×24 gold-and-brown boat icon.
 - Reuses existing marker tools, filters, search, persistence, backups and archives. No rotating tracking or security changes.

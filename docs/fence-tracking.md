@@ -1,5 +1,7 @@
 # Weekly Fence tracking — v1.3.70
 
+Historical implementation reference. Version 1.3.78 replaces timed resets with [manual Fence searches](fence-search.md).
+
 Only Fence NPC markers on active Ranch Roleplay initially receive a schedule.
 The existing Ranch profile is located by its existing name; no profile or marker
 is created automatically. Once an observation is saved, its schedule is persisted
